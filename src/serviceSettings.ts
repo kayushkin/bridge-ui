@@ -50,11 +50,15 @@ const SOURCE_FIELDS: ReadonlyArray<{ configKey: keyof BridgeConfig; serviceName:
   { configKey: 'hostBasePath', serviceName: 'the host' },
 ]
 
-/** The backends this host proxies, which are the ones the page can ask. A
- *  base path the host left empty is a service it does not carry. */
+/** The backends this host proxies that describe their settings, which are the
+ *  ones the page can ask. A base path the host left empty is a service it does
+ *  not carry; one outside `serviceSettingsSourceKeys`, when the host names
+ *  them, is a service it carries whose settings are described elsewhere. */
 export function serviceSettingsSourcesOf(config: BridgeConfig): ServiceSettingsSource[] {
   const sources: ServiceSettingsSource[] = []
+  const servesSettings = config.serviceSettingsSourceKeys
   for (const field of SOURCE_FIELDS) {
+    if (servesSettings && !servesSettings.includes(field.configKey)) continue
     const basePath = config[field.configKey]
     if (typeof basePath === 'string' && basePath !== '') sources.push({ ...field, basePath })
   }

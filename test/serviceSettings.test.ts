@@ -53,6 +53,13 @@ describe('serviceSettingsSourcesOf', () => {
     const sources = serviceSettingsSourcesOf({ basePath: '/api/bridge', hostBasePath: '' } as BridgeConfig)
     expect(sources.map(s => s.configKey)).toEqual(['basePath'])
   })
+  it('asks only the services the host names when it names them', () => {
+    const sources = serviceSettingsSourcesOf({
+      basePath: '/api/bridge', kanbanStoreBasePath: '/api/kanban', schedulerBasePath: '/api/scheduler', authStoreBasePath: '/api/authstore',
+      serviceSettingsSourceKeys: ['basePath', 'schedulerBasePath', 'authStoreBasePath'],
+    } as BridgeConfig)
+    expect(sources.map(s => s.configKey)).toEqual(['basePath', 'schedulerBasePath', 'authStoreBasePath'])
+  })
   it('builds the two routes of the convention', () => {
     expect(serviceSettingsURL('/api/bridge')).toBe('/api/bridge/settings')
     expect(serviceSettingURL('/api/bridge', 'session.idle_timeout')).toBe('/api/bridge/settings/session.idle_timeout')

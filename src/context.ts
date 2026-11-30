@@ -268,6 +268,13 @@ export interface BridgeConfig {
    * empty, the Models page is hidden and a `model_role` setting says the roles
    * cannot be listed. */
   modelStoreBasePath: string
+  /** The base path fields whose service answers `{base}/settings`, which the
+   *  Service settings and Models pages ask. Null means every base path the
+   *  host set: each service is proxied whole, so each answers there. A host
+   *  that reaches some stores inside llm-bridge-server names the rest: the
+   *  bridge serves those stores' settings in its own `/settings`, and asking
+   *  each store under its prefix only adds a 404. */
+  serviceSettingsSourceKeys: readonly (keyof BridgeConfig)[] | null
   /** Base path of the HOST's own routes, read only by the service settings
    * page, which asks `{base}/settings` — the host describes its own settings
    * there like any backend (dash: "/api/dash"). The host is not proxied under a

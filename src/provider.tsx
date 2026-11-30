@@ -95,6 +95,9 @@ export interface BridgeProviderProps {
   /** Base path for model-store (dash: "/api/model-store"). If omitted, the
    * Models page is hidden and a model_role setting cannot list the roles. */
   modelStoreBasePath?: string
+  /** The base path fields whose service answers `{base}/settings` (see
+   *  BridgeConfig). Omitted: every base path set. */
+  serviceSettingsSourceKeys?: readonly (keyof BridgeConfig)[]
   /** Optional render hook for per-harness Settings-tab extensions. Return null
    * for harnesses that don't need a custom panel. */
   renderHarnessExtension?: (harnessName: string) => ReactNode
@@ -144,6 +147,7 @@ export function BridgeProvider({
   workGraphStoreBasePath = '',
   projectStoreBasePath = '',
   modelStoreBasePath = '',
+  serviceSettingsSourceKeys,
   renderHarnessExtension,
   renderReferenceChip,
   routes,
@@ -186,10 +190,11 @@ export function BridgeProvider({
     workGraphStoreBasePath,
     projectStoreBasePath,
     modelStoreBasePath,
+    serviceSettingsSourceKeys: serviceSettingsSourceKeys ?? null,
     renderHarnessExtension: renderHarnessExtension ?? null,
     renderReferenceChip: renderReferenceChip ?? null,
     routes: { ...DEFAULT_BRIDGE_ROUTES, ...routes },
-  }), [fetchFn, basePath, skillStoreBasePath, toolStoreBasePath, permissionStoreBasePath, kanbanStoreBasePath, principalStoreBasePath, grantStoreBasePath, bundleStoreBasePath, repoStoreBasePath, mailBasePath, multichatBasePath, libraryInvitationsPath, mailPagePath, peopleStoreBasePath, journalStoreBasePath, photoStoreBasePath, messageStoreBasePath, noteboardBasePath, referenceStoreBasePath, bridgeAdapterBasePath, orchestratorBasePath, usageStoreBasePath, schedulerBasePath, logStoreBasePath, jobStoreBasePath, quoteStoreBasePath, predictionStoreBasePath, eventStoreBasePath, authStoreBasePath, hostBasePath, previewsBasePath, threeDimensionalModelsBasePath, workGraphStoreBasePath, projectStoreBasePath, modelStoreBasePath, renderHarnessExtension, renderReferenceChip, routes])
+  }), [fetchFn, basePath, skillStoreBasePath, toolStoreBasePath, permissionStoreBasePath, kanbanStoreBasePath, principalStoreBasePath, grantStoreBasePath, bundleStoreBasePath, repoStoreBasePath, mailBasePath, multichatBasePath, libraryInvitationsPath, mailPagePath, peopleStoreBasePath, journalStoreBasePath, photoStoreBasePath, messageStoreBasePath, noteboardBasePath, referenceStoreBasePath, bridgeAdapterBasePath, orchestratorBasePath, usageStoreBasePath, schedulerBasePath, logStoreBasePath, jobStoreBasePath, quoteStoreBasePath, predictionStoreBasePath, eventStoreBasePath, authStoreBasePath, hostBasePath, previewsBasePath, threeDimensionalModelsBasePath, workGraphStoreBasePath, projectStoreBasePath, modelStoreBasePath, serviceSettingsSourceKeys, renderHarnessExtension, renderReferenceChip, routes])
 
   return (
     <BridgeContext value={config}>
