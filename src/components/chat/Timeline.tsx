@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { VList, type VListHandle } from 'virtua'
+import { VList } from 'virtua'
 import { useTurns, selectTimeline, useSessionStatus } from '@kayushkin/chat-core'
 import { RefChip } from './RefChip'
 import type { TurnModel, TimelineItem } from '@kayushkin/chat-core'
@@ -8,7 +8,6 @@ import { useSelectSession } from './useSelectSession'
 import { SubagentsChip } from './SessionStatusLine'
 import styles from './Chat.module.css'
 import { useBeforePaintEffect } from '../../useBeforePaintEffect'
-import { FOLLOWING_THE_END_WITHIN_PIXELS } from '../../transcriptFollowing'
 
 interface TimelineProps {
   sessionId: string | null
@@ -108,64 +107,46 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
     return out
   }, [timeline.turns, onActivateSubagent])
 
-  const listRef = useRef<VListHandle>(null)
-  const [scroller, setScroller] = useState<HTMLElement | null>(null)
-  const attachTimeline = useCallback((pane: HTMLDivElement | null) => {
-    setScroller(pane?.querySelector<HTMLElement>(':scope > .bc-timeline-body') ?? null)
-  }, [])
+  const timelineRef = useRef<HTMLDivElement>(null)
   // Virtua starts at offset zero. A Timeline revealed beside Turns, or kept open
   // while its session changes, must instead begin with the newest event in view.
   // This is keyed to the session rather than the rows so new events do not pull a
   // reader who has scrolled up back to the end.
-  const lastChildIndex = (more ? 1 : 0) + rows.length - 1
   const settledSession = useRef<string | null>(null)
   const initialPinSession = useRef<string | null>(null)
   const [initialPinning, setInitialPinning] = useState(false)
-  const settleInitialPin = useCallback((force = false) => {
-    if (!sessionId || initialPinSession.current !== sessionId || lastChildIndex < 0) return
-    const list = listRef.current
-    if (!list) return
-    const distanceFromEnd = scroller
-      ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
-      : list.scrollSize - list.scrollOffset - list.viewportSize
-    if (!force && distanceFromEnd <= FOLLOWING_THE_END_WITHIN_PIXELS) {
-      initialPinSession.current = null
-      setInitialPinning(false)
-      return
-    }
-    // The first scroll uses Virtua's estimates for off-screen rows. A size observer
-    // below runs this again while measuring the rendered window changes the real end.
-    list.scrollToIndex(lastChildIndex, { align: 'end' })
-  }, [lastChildIndex, scroller, sessionId])
+  const scrollToNewestEvent = useCallback(() => {
+    const scroller = timelineRef.current?.querySelector<HTMLElement>(':scope > .bc-timeline-body')
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
+  }, [])
   useBeforePaintEffect(() => {
-    if (!sessionId || loading || lastChildIndex < 0) return
+    if (!sessionId || loading || rows.length === 0) return
     if (settledSession.current === sessionId) return
     settledSession.current = sessionId
     initialPinSession.current = sessionId
     setInitialPinning(true)
-    settleInitialPin(true)
-  }, [sessionId, loading, lastChildIndex, settleInitialPin])
+    scrollToNewestEvent()
+  }, [sessionId, loading, rows.length, scrollToNewestEvent])
   useEffect(() => {
-    if (!initialPinning || !scroller) return
-    let frame = requestAnimationFrame(() => settleInitialPin())
-    const schedulePin = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => settleInitialPin())
+    if (!initialPinning || !sessionId) return
+    let frame = 0
+    let framesLeft = 90
+    const pinWhileVirtuaMeasures = () => {
+      if (initialPinSession.current !== sessionId) return
+      scrollToNewestEvent()
+      framesLeft--
+      if (framesLeft > 0) {
+        frame = requestAnimationFrame(pinWhileVirtuaMeasures)
+      } else {
+        initialPinSession.current = null
+        setInitialPinning(false)
+      }
     }
-    const observer = new ResizeObserver(schedulePin)
-    observer.observe(scroller)
-    for (const child of scroller.children) observer.observe(child)
-    const mutations = new MutationObserver(() => {
-      for (const child of scroller.children) observer.observe(child)
-      schedulePin()
-    })
-    mutations.observe(scroller, { childList: true })
+    frame = requestAnimationFrame(pinWhileVirtuaMeasures)
     return () => {
       cancelAnimationFrame(frame)
-      observer.disconnect()
-      mutations.disconnect()
     }
-  }, [initialPinning, scroller, settleInitialPin])
+  }, [initialPinning, scrollToNewestEvent, sessionId])
 
   if (!sessionId) {
     return (
@@ -198,8 +179,8 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
   }
 
   return (
-    <div {...rootProps} ref={attachTimeline}>
-      <VList ref={listRef} className="bc-timeline-body">
+    <div {...rootProps} ref={timelineRef}>
+      <VList className="bc-timeline-body">
         {more ? (
           <button key="__older__" className={styles.loadOlder} onClick={loadOlder}>
             ↑ Load older events
