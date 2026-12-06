@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useRef } from 'react'
-import { VList } from 'virtua'
+import { VList, type VListHandle } from 'virtua'
 import { useTurns, selectTimeline, useSessionStatus } from '@kayushkin/chat-core'
 import { RefChip } from './RefChip'
 import type { TurnModel, TimelineItem } from '@kayushkin/chat-core'
@@ -7,6 +7,7 @@ import { formatHMS } from './bridgeAdapters'
 import { useSelectSession } from './useSelectSession'
 import { SubagentsChip } from './SessionStatusLine'
 import styles from './Chat.module.css'
+import { useBeforePaintEffect } from '../../useBeforePaintEffect'
 
 interface TimelineProps {
   sessionId: string | null
@@ -106,6 +107,22 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
     return out
   }, [timeline.turns, onActivateSubagent])
 
+  const listRef = useRef<VListHandle>(null)
+  // Virtua starts at offset zero. A Timeline revealed beside Turns, or kept open
+  // while its session changes, must instead begin with the newest event in view.
+  // This is keyed to the session rather than the rows so new events do not pull a
+  // reader who has scrolled up back to the end.
+  const lastChildIndex = (more ? 1 : 0) + rows.length - 1
+  const settledSession = useRef<string | null>(null)
+  useBeforePaintEffect(() => {
+    if (!sessionId || loading || lastChildIndex < 0) return
+    if (settledSession.current === sessionId) return
+    const list = listRef.current
+    if (!list) return
+    settledSession.current = sessionId
+    list.scrollToIndex(lastChildIndex, { align: 'end' })
+  }, [sessionId, loading, lastChildIndex])
+
   if (!sessionId) {
     return (
       <div {...rootProps}>
@@ -138,7 +155,7 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
 
   return (
     <div {...rootProps}>
-      <VList className="bc-timeline-body">
+      <VList ref={listRef} className="bc-timeline-body">
         {more ? (
           <button key="__older__" className={styles.loadOlder} onClick={loadOlder}>
             ↑ Load older events
