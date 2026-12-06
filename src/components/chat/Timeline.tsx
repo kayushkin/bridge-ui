@@ -8,6 +8,7 @@ import { useSelectSession } from './useSelectSession'
 import { SubagentsChip } from './SessionStatusLine'
 import styles from './Chat.module.css'
 import { useBeforePaintEffect } from '../../useBeforePaintEffect'
+import { FOLLOWING_THE_END_WITHIN_PIXELS } from '../../transcriptFollowing'
 
 interface TimelineProps {
   sessionId: string | null
@@ -114,14 +115,28 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
   // reader who has scrolled up back to the end.
   const lastChildIndex = (more ? 1 : 0) + rows.length - 1
   const settledSession = useRef<string | null>(null)
+  const initialPinSession = useRef<string | null>(null)
+  const settleInitialPin = useCallback((force = false) => {
+    if (!sessionId || initialPinSession.current !== sessionId || lastChildIndex < 0) return
+    const list = listRef.current
+    if (!list) return
+    const distanceFromEnd = list.scrollSize - list.scrollOffset - list.viewportSize
+    if (!force && distanceFromEnd <= FOLLOWING_THE_END_WITHIN_PIXELS) {
+      initialPinSession.current = null
+      return
+    }
+    // The first scroll uses Virtua's estimates for off-screen rows. It calls
+    // onScrollEnd after measuring its new window, where this function runs again
+    // until the real end reaches the viewport.
+    list.scrollToIndex(lastChildIndex, { align: 'end' })
+  }, [lastChildIndex, sessionId])
   useBeforePaintEffect(() => {
     if (!sessionId || loading || lastChildIndex < 0) return
     if (settledSession.current === sessionId) return
-    const list = listRef.current
-    if (!list) return
     settledSession.current = sessionId
-    list.scrollToIndex(lastChildIndex, { align: 'end' })
-  }, [sessionId, loading, lastChildIndex])
+    initialPinSession.current = sessionId
+    settleInitialPin(true)
+  }, [sessionId, loading, lastChildIndex, settleInitialPin])
 
   if (!sessionId) {
     return (
@@ -155,7 +170,7 @@ export default function Timeline({ sessionId, style }: TimelineProps) {
 
   return (
     <div {...rootProps}>
-      <VList ref={listRef} className="bc-timeline-body">
+      <VList ref={listRef} className="bc-timeline-body" onScrollEnd={settleInitialPin}>
         {more ? (
           <button key="__older__" className={styles.loadOlder} onClick={loadOlder}>
             ↑ Load older events
