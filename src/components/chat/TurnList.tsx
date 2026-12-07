@@ -16,6 +16,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useTurns, remarkRefChips, useResolvableIdPatterns, useActiveSession, usePendingSession, toolIdOf, useFullEntry, newestSessionActions, sessionActionIdsPlacedInProse, useChatContext } from '@kayushkin/chat-core'
 import { RefChip } from './RefChip'
+import { referenceStructureComponents } from './ReferenceChipRun'
 import { FileLinkChip, FileMentionPlaceContext } from './FileRefChip'
 import type { Entry, SessionFile, Turn } from '@kayushkin/chat-core'
 import { CappedText, ShortenedPayloadBar, ToolContext, ToolItem, useToolContext } from '../tools'
@@ -1815,6 +1816,7 @@ const ProseBody = memo(function ProseBody({
   const components = useMemo(
     () =>
       ({
+        ...referenceStructureComponents,
         'ref-chip': (props: RefChipProps) => (
           <RefChip {...props} onActivate={onActivateSessionRef} />
         ),

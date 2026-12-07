@@ -15,6 +15,8 @@
 // src/referenceChipStates.ts; looks in styles.css (`.ref-chip*`) and zine.css.
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -28,6 +30,7 @@ import {
 import { createPortal } from 'react-dom'
 import { isOffSiteHref, shownReferenceId } from '../../referenceChips'
 import type { ReferenceChipStateWord } from '../../referenceChipStates'
+import type { ReferenceChipReport } from '../../referenceChipRuns'
 import { AnchoredPanel, useAnchoredPanel, useAnchoredPlacement } from './anchoredPanel'
 import { ReferenceChipIcon } from './ReferenceChipIcons'
 
@@ -87,6 +90,13 @@ export interface ReferenceChipProps {
   children?: ReactNode
 }
 
+/** Where a chip says what it drew, for a folded run of chips
+ *  (`ReferenceChipRun`) to sum up the ones it hides: each chip reports its id,
+ *  state word, look and note when it draws and `undefined` when it goes. Null
+ *  everywhere else, and inside a chip's own peek and panel, so a chip drawn in
+ *  a panel never reports to the run around the chip that holds it. */
+export const ReferenceChipReportContext = createContext<((report: ReferenceChipReport | undefined) => void) | null>(null)
+
 /** How long the pointer rests on a chip before its peek shows. */
 const PEEK_DELAY_MILLISECONDS = 320
 /** How long "copied" stays up. */
@@ -135,6 +145,15 @@ export function ReferenceChip({
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const peekOnScreen = peekShown && !open
   const peekStyle = useAnchoredPlacement(peekOnScreen, wrapRef, peekRef, { width: 300, height: 110 })
+
+  const reportToRun = useContext(ReferenceChipReportContext)
+  const stateWord = state?.word
+  const stateTone = state?.tone
+  useEffect(() => {
+    if (!reportToRun) return
+    reportToRun({ refId, state: stateWord && stateTone ? { word: stateWord, tone: stateTone } : null, appearance, note })
+    return () => reportToRun(undefined)
+  }, [reportToRun, refId, stateWord, stateTone, appearance, note])
 
   const canOpen = Boolean(openTarget?.onOpen || openTarget?.href)
   const openWords = openTarget?.label ?? 'Open'
@@ -276,7 +295,7 @@ export function ReferenceChip({
     openRecord()
   }
 
-  const stateWord = state ? <span className={`ref-chip-state ref-chip-state-${state.tone}`}>{state.word}</span> : null
+  const stateWordElement = state ? <span className={`ref-chip-state ref-chip-state-${state.tone}`}>{state.word}</span> : null
   const chipContent = (
     <>
       {/* The joiner sits inside the picture's own span, which does not
@@ -297,12 +316,12 @@ export function ReferenceChip({
           <span className="ref-chip-server">{serverName}</span>
         </>
       )}
-      {stateWord && (
+      {stateWordElement && (
         <>
           <span className="ref-chip-joiner" aria-hidden>
             {WORD_JOINER}
           </span>
-          {stateWord}
+          {stateWordElement}
         </>
       )}
     </>
@@ -337,13 +356,15 @@ export function ReferenceChip({
             style={{ top: peekStyle?.top ?? 0, left: peekStyle?.left ?? 0, visibility: peekStyle ? 'visible' : 'hidden' }}
           >
             <div className="ref-chip-peek-title">{peek?.title ?? label}</div>
-            {(stateWord || peek?.status) && (
-              <div className="ref-chip-peek-status">
-                {stateWord}
-                {peek?.status}
-              </div>
-            )}
-            {peek?.content && <div className="ref-chip-peek-content">{peek.content}</div>}
+            <ReferenceChipReportContext.Provider value={null}>
+              {(stateWordElement || peek?.status) && (
+                <div className="ref-chip-peek-status">
+                  {stateWordElement}
+                  {peek?.status}
+                </div>
+              )}
+              {peek?.content && <div className="ref-chip-peek-content">{peek.content}</div>}
+            </ReferenceChipReportContext.Provider>
             <div className="ref-chip-peek-hint">
               Click to pin · <kbd>C</kbd> copy id
               {canOpen && (
@@ -386,7 +407,7 @@ export function ReferenceChip({
               <ReferenceChipIcon name="close" />
             </button>
           </div>
-          {children}
+          <ReferenceChipReportContext.Provider value={null}>{children}</ReferenceChipReportContext.Provider>
         </AnchoredPanel>
       )}
     </span>
