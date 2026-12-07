@@ -1,5 +1,6 @@
 import type { FetchFn } from './types'
-import type { AssignmentStrategy, Board, BoardTagRuleInput, BoardTagRules, EffectiveDefaults, EntityCardView, PriorityLadder, TicketList, TicketView } from '@kayushkin/kanban-store-types'
+import type { AssignmentStrategy, Board, BoardTagRuleInput, BoardTagRules, Column, EffectiveDefaults, EntityCardView, Placement, PriorityLadder, TicketList, TicketView } from '@kayushkin/kanban-store-types'
+import type { NoteboardItem } from '@kayushkin/chat-core'
 import type { BoardSettingsPatch, LadderWireLevel } from './kanbanBoardSettings'
 import { readErrorText } from './useKanban'
 
@@ -154,4 +155,33 @@ export async function getCardTicket(
   if (res.status === 404) return { ok: true, value: null }
   if (!res.ok) return { ok: false, error: await readErrorText(res, 'read ticket') }
   return { ok: true, value: (await res.json()) as TicketView }
+}
+
+/** `GET /api/cards/{id}/placements` — every board and column the card sits
+ *  on that the caller may view. A card on no board answers `null` on the
+ *  wire, which is the empty list. */
+export async function listCardPlacements(
+  fetchFn: FetchFn, kanbanStoreBasePath: string, cardID: string,
+): Promise<KanbanStoreResult<Placement[]>> {
+  const answer = await request<Placement[] | null>(fetchFn, 'read where the card sits',
+    `${kanbanStoreBasePath}/api/cards/${encodeURIComponent(cardID)}/placements`)
+  return answer.ok ? { ok: true, value: answer.value ?? [] } : answer
+}
+
+/** `GET /api/columns/{id}` — one column, with its name. */
+export function getColumn(fetchFn: FetchFn, kanbanStoreBasePath: string, columnID: string): Promise<KanbanStoreResult<Column>> {
+  return request(fetchFn, 'read column', `${kanbanStoreBasePath}/api/columns/${encodeURIComponent(columnID)}`)
+}
+
+/** `PATCH /api/cards/{id}` with `{"status":"done"}` — the card's own write,
+ *  so completing it stops its clock and fires the board's triggers exactly as
+ *  dragging it into a Done column does. Answers the item as stored. */
+export function markCardDone(
+  fetchFn: FetchFn, kanbanStoreBasePath: string, cardID: string,
+): Promise<KanbanStoreResult<NoteboardItem>> {
+  return request(fetchFn, 'mark done', `${kanbanStoreBasePath}/api/cards/${encodeURIComponent(cardID)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'done' }),
+  })
 }
