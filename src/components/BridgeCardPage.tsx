@@ -44,7 +44,7 @@ import type { Item as NoteboardItem } from '@kayushkin/noteboard-types'
 export function BridgeCardPage() {
   const { cardId = '' } = useParams()
   const navigate = useNavigate()
-  const { fetch: fetchFn, kanbanStoreBasePath, noteboardBasePath, mailBasePath, mailPagePath, routes } =
+  const { fetch: fetchFn, kanbanStoreBasePath, mailBasePath, mailPagePath, routes } =
     useBridgeConfig()
 
   // No board: this page never renders a board view, and asking for one would be
@@ -82,7 +82,7 @@ export function BridgeCardPage() {
   }, [fetchFn, kanbanStoreBasePath, cardId])
 
   const load = useCallback(async (reason: 'first' | 'refresh' = 'first') => {
-    if (!cardId || !kanbanStoreBasePath || !noteboardBasePath) return
+    if (!cardId || !kanbanStoreBasePath) return
     // Only the first load blanks the page. A refresh that swapped the card for
     // a spinner would unmount everything below it and take the user's state
     // with it: an expanded email collapses, a half-written timeline note is
@@ -93,7 +93,8 @@ export function BridgeCardPage() {
     }
     try {
       const [itemRes, placementsRes, loadedAssignments, cardRes] = await Promise.all([
-        fetchFn(`${noteboardBasePath}/api/items/${encodeURIComponent(cardId)}`),
+        // A card id IS its issue's id, and the issues store holds the item.
+        fetchFn(`${kanbanStoreBasePath}/api/items/${encodeURIComponent(cardId)}`),
         fetchFn(`${kanbanStoreBasePath}/api/cards/${encodeURIComponent(cardId)}/placements`),
         loadAssignments(),
         fetchFn(`${kanbanStoreBasePath}/api/cards/${encodeURIComponent(cardId)}`),
@@ -126,7 +127,7 @@ export function BridgeCardPage() {
     } catch {
       setState('error')
     }
-  }, [cardId, fetchFn, kanbanStoreBasePath, noteboardBasePath, listCardLinks, loadAssignments])
+  }, [cardId, fetchFn, kanbanStoreBasePath, listCardLinks, loadAssignments])
 
   // After an assign or unassign the outcome is the server's; a refusal (a
   // disabled principal, an unknown id) carries its `{"error"}` text through

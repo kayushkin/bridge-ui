@@ -16,7 +16,7 @@ import {
   entityTypeHeading,
   finishedNextSteps,
   linkedNotesOtherThanTodos,
-  noteboardItemPath,
+  noteOrIssuePath,
   openNextSteps,
   ownedThingsByType,
   projectActivityPath,
@@ -336,7 +336,7 @@ function Questions({
 }
 
 function NextSteps({ project, rollup, onChanged }: { project: Project; rollup: Rollup; onChanged: () => void }): JSX.Element {
-  const { fetch: fetchFn, projectStoreBasePath, noteboardBasePath } = useBridgeConfig()
+  const { fetch: fetchFn, projectStoreBasePath, noteboardBasePath, kanbanStoreBasePath } = useBridgeConfig()
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -372,10 +372,11 @@ function NextSteps({ project, rollup, onChanged }: { project: Project; rollup: R
     if (added) setTitle('')
   }
 
-  // A step's status is noteboard's, so finishing one is noteboard's write.
+  // A step's status is its item's, so finishing one is the item store's write:
+  // the issues store for a todo, noteboard for anything else.
   const setStatus = (note: LinkedNote, status: 'open' | 'done') =>
     run(note.note_id, status === 'done' ? 'finish the step' : 'reopen the step', () =>
-      fetchFn(noteboardItemPath(noteboardBasePath, note.note_id), {
+      fetchFn(noteOrIssuePath(noteboardBasePath, kanbanStoreBasePath, note.type, note.note_id), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),

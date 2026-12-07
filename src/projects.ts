@@ -164,9 +164,14 @@ export function sessionFilingsToDecide(filings: readonly SessionFiling[]): Sessi
   )
 }
 
-/** noteboard's route for one item, under the host's noteboard base path. */
-export function noteboardItemPath(noteboardBase: string, noteId: string): string {
-  return `${noteboardBase}/api/items/${encodeURIComponent(noteId)}`
+/** The route for one linked note or issue: a todo is an issue, under the
+ *  host's issues base path (`kanbanStoreBasePath`); any other type is a note,
+ *  under its noteboard base path. The item's own `type` decides, never the
+ *  link: since todos moved to the issues store, the notes route answers 404
+ *  for one. */
+export function noteOrIssuePath(noteboardBase: string, kanbanStoreBase: string, itemType: string, itemId: string): string {
+  const base = itemType === 'todo' ? kanbanStoreBase : noteboardBase
+  return `${base}/api/items/${encodeURIComponent(itemId)}`
 }
 
 /** The body that files a session under a project. */
