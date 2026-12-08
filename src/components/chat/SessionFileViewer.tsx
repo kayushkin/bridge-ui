@@ -134,7 +134,7 @@ function SessionFileViewer({
         </button>
       </div>
       <div className="bc-file-viewer-stage">
-        {loaded.status === 'loading' && <div className="bc-file-viewer-message">Loading {file.filename}…</div>}
+        {loaded.status === 'loading' && <div className="bc-file-viewer-message bc-delayed-loading-message">Loading {file.filename}…</div>}
         {loaded.status === 'failed' && (
           <div className="bc-file-viewer-message bc-file-viewer-error" role="alert">
             Could not load {file.filename}: {loaded.message}

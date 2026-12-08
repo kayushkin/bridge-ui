@@ -148,7 +148,7 @@ export function BridgeCardPage() {
     navigate(`${routes.kanban}?card=${encodeURIComponent(cardId)}`)
   }, [navigate, routes.kanban, cardId])
 
-  if (state === 'loading') return <div className="bi-empty">Loading card…</div>
+  if (state === 'loading') return <div className="bi-empty bc-delayed-loading-message">Loading card…</div>
   if (state === 'missing') return <div className="bi-empty">No card with id {cardId}.</div>
   if (state === 'error') return <div className="bi-empty">Could not load this card.</div>
   if (!item) return <div className="bi-empty">No card with id {cardId}.</div>
