@@ -57,14 +57,14 @@ export interface RepoDeployRead {
   error: string | null
 }
 
-export function useLatestDeployOfRepo(repoId: number): RepoDeployRead {
+export function useLatestDeployOfRepo(repoId: number, enabled = true): RepoDeployRead {
   const config = useContext(BridgeContext)
   const fetchFn = config?.fetch
   const repoStoreBasePath = config?.repoStoreBasePath ?? ''
   const [read, setRead] = useState<RepoDeployRead>({ deploy: undefined, error: null })
 
   useEffect(() => {
-    if (!fetchFn || repoStoreBasePath === '') {
+    if (!enabled || !fetchFn || repoStoreBasePath === '') {
       setRead({ deploy: undefined, error: null })
       return
     }
@@ -80,7 +80,7 @@ export function useLatestDeployOfRepo(repoId: number): RepoDeployRead {
     return () => {
       live = false
     }
-  }, [fetchFn, repoStoreBasePath, repoId])
+  }, [enabled, fetchFn, repoStoreBasePath, repoId])
 
   return read
 }
