@@ -1,5 +1,7 @@
 # @kayushkin/bridge-ui
 
+> **Archived on 2026-12-10.** This code moved into [llm-bridge-server](https://github.com/kayushkin/llm-bridge-server) with its history, and lives at [`ui/bridge-ui`](https://github.com/kayushkin/llm-bridge-server/tree/main/ui/bridge-ui) (the whole bridge surface as one React component, and the zine skin). Make changes there; this repository is read-only.
+
 The whole bridge surface for an [llm-bridge-server](https://github.com/kayushkin/llm-bridge-server) backend, as one React component. `<Bridge>` routes its own pages — the chat at `/` (on [`@kayushkin/chat-core`](https://github.com/kayushkin/chat-core)), instances, sessions, auth, usage, settings, agents, files, skills, tools, permissions, kanban, a card page, principals, bundles, the orchestrator and conformance — draws the tab row, and mounts both providers. A host wires auth and where it proxies each backend, mounts `<Bridge>` at the root of a router, and is done.
 
 llm-bridge-server does not serve this package: it has no embedded UI. To get a working UI on top of it, mount `<Bridge>` in a React app of your own, which is the host and owns the chrome, the auth and the proxying to each backend.
